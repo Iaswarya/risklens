@@ -1,0 +1,43 @@
+{% extends "base_app.html" %}
+{% block title %}Dashboard — RiskLens{% endblock %}
+{% block content %}
+
+<form class="scan-form" method="POST" action="{{ url_for('scan') }}">
+  <input type="text" name="domain" placeholder="Enter a domain to assess, e.g. example.com" required>
+  <button type="submit">Run Risk Scan</button>
+</form>
+
+<div class="panel">
+  <h3 class="section-title">Scan History</h3>
+
+  {% if scans %}
+  <table class="scan-table">
+    <thead>
+      <tr>
+        <th>Domain</th>
+        <th>Risk Level</th>
+        <th>Score</th>
+        <th>Scanned</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in scans %}
+      <tr>
+        <td>{{ s.domain }}</td>
+        <td><span class="badge badge-{{ s.risk_result.risk_level | lower }}">{{ s.risk_result.risk_level }}</span></td>
+        <td>{{ s.risk_result.overall_score }}</td>
+        <td>{{ s.created_at.strftime('%Y-%m-%d %H:%M UTC') }}</td>
+        <td><a href="{{ url_for('report', scan_id=s.id) }}">View report →</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty-state">
+    No scans yet. Enter a domain above to generate your first risk report.
+  </div>
+  {% endif %}
+</div>
+
+{% endblock %}

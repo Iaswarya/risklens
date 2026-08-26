@@ -1,0 +1,26 @@
+{% extends "base_auth.html" %}
+{% block title %}Create account — RiskLens{% endblock %}
+{% block content %}
+<form method="POST" action="{{ url_for('register') }}">
+  <div class="field">
+    <label for="name">Full name</label>
+    <input type="text" id="name" name="name" placeholder="Jane Doe" required autofocus>
+  </div>
+  <div class="field">
+    <label for="email">Email address</label>
+    <input type="email" id="email" name="email" placeholder="you@company.com" required>
+  </div>
+  <div class="field">
+    <label for="password">Password</label>
+    <input type="password" id="password" name="password" placeholder="At least 8 characters" required minlength="8">
+  </div>
+  <div class="field">
+    <label for="confirm_password">Confirm password</label>
+    <input type="password" id="confirm_password" name="confirm_password" placeholder="Repeat password" required minlength="8">
+  </div>
+  <button type="submit" class="btn">Create account</button>
+</form>
+<div class="auth-switch">
+  Already have an account? <a href="{{ url_for('login') }}">Log in</a>
+</div>
+{% endblock %}

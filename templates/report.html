@@ -1,0 +1,254 @@
+{% extends "base_app.html" %}
+
+{% block title %}{{ scan.domain }} — Risk Report{% endblock %}
+
+{% block content %}
+
+{% set level = scan.risk_result.risk_level %}
+{% set level_lower = level | lower %}
+
+<div class="report-header">
+
+    <div>
+        <div class="report-domain">
+            {{ scan.domain }}
+        </div>
+
+        <div class="report-meta">
+            Scanned {{ scan.created_at.strftime('%Y-%m-%d %H:%M UTC') }}
+
+            <span class="badge badge-{{ level_lower }}">
+                {{ level }} Risk
+            </span>
+        </div>
+    </div>
+
+    <div class="actions-row no-print">
+
+        <a
+            class="btn-secondary"
+            href="{{ url_for('report_print', scan_id=scan.id) }}"
+            target="_blank"
+        >
+            Print / Save as PDF
+        </a>
+
+        <a
+            class="btn-secondary"
+            href="{{ url_for('dashboard') }}"
+        >
+            ← Back to dashboard
+        </a>
+
+    </div>
+
+</div>
+
+
+<!-- Overall Risk Score -->
+
+<div class="panel score-hero">
+
+    <div class="score-circle score-{{ level_lower }}">
+
+        <div class="num">
+            {{ scan.risk_result.overall_score }}
+        </div>
+
+        <div class="lbl">
+            / 100
+        </div>
+
+    </div>
+
+
+    <div>
+
+        <h3 class="section-title">
+            Overall Risk Posture: {{ level }}
+        </h3>
+
+        <div class="risk-description">
+            This score is a weighted composite of SSL/TLS configuration,
+            security headers, open network ports, and subdomain exposure.
+            Lower is better — 0 reflects a hardened posture, while 100
+            reflects severe, unmitigated exposure.
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- Risk Categories -->
+
+<div class="category-grid">
+
+    {% for cat, score in scan.risk_result.category_scores.items() %}
+
+        {% if score >= 70 %}
+            {% set risk_class = "critical" %}
+        {% elif score >= 45 %}
+            {% set risk_class = "high" %}
+        {% elif score >= 20 %}
+            {% set risk_class = "medium" %}
+        {% else %}
+            {% set risk_class = "low" %}
+        {% endif %}
+
+
+        <div class="category-card">
+
+            <h4>
+                {{ category_labels[cat] }}
+            </h4>
+
+
+            <!-- Risk Score -->
+
+            <div class="bar-track">
+
+                <progress
+                    class="risk-progress risk-progress-{{ risk_class }}"
+                    value="{{ score }}"
+                    max="100"
+                >
+                    {{ score }}
+                </progress>
+
+            </div>
+
+
+            <div class="score-meta">
+
+                Risk contribution score:
+                <strong>{{ score }}/100</strong>
+
+                ·
+
+                Weight:
+                <strong>
+                    {{ scan.risk_result.category_weights[cat] }}%
+                </strong>
+
+            </div>
+
+
+            <!-- Findings -->
+
+            <ul class="finding-list">
+
+                {% for finding in scan.risk_result.findings[cat] %}
+
+                    <li>
+                        {{ finding }}
+                    </li>
+
+                {% endfor %}
+
+            </ul>
+
+
+            <!-- AI Remediation -->
+
+            <div class="remediation-box">
+
+                <strong>
+                    AI Remediation Guidance
+                </strong>
+
+                <br>
+
+                {{ scan.remediation[cat] }}
+
+            </div>
+
+
+            <!-- Compliance -->
+
+            <div class="compliance-tags">
+
+                {% for tag in scan.compliance[cat].nist_csf %}
+
+                    <span class="tag">
+                        NIST: {{ tag }}
+                    </span>
+
+                {% endfor %}
+
+
+                {% for tag in scan.compliance[cat].iso_27001 %}
+
+                    <span class="tag">
+                        ISO 27001: {{ tag }}
+                    </span>
+
+                {% endfor %}
+
+            </div>
+
+        </div>
+
+    {% endfor %}
+
+</div>
+
+
+<!-- Executive Summary -->
+
+<div class="panel section-block">
+
+    <h3 class="section-title">
+        Executive Summary
+    </h3>
+
+
+    {% set worst_cat = scan.risk_result.category_scores | dictsort(by="value") | last %}
+
+
+    <p class="executive-summary">
+
+        <strong>
+            {{ scan.domain }}
+        </strong>
+
+        was assessed across four risk categories on
+
+        {{ scan.created_at.strftime('%Y-%m-%d') }},
+
+        producing an overall risk score of
+
+        <strong>
+            {{ scan.risk_result.overall_score }}/100
+        </strong>,
+
+        rated
+
+        <strong>
+            {{ level }}
+        </strong>.
+
+
+        The highest-weighted contributor to this score was
+
+        <strong>
+            {{ category_labels[worst_cat[0]] }}
+        </strong>
+
+        with a score of
+
+        <strong>
+            {{ worst_cat[1] }}/100
+        </strong>.
+
+
+        Findings have been mapped to relevant NIST Cybersecurity
+        Framework and ISO 27001 controls above, alongside prioritized
+        remediation guidance, to support both technical remediation
+        planning and compliance reporting.
+
+    </p>
+
+</div>
+
+{% endblock %}
